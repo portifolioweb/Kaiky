@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>K4IKY — Animador 2D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700&family=Bebas+Neue&family=Orbitron:wght@400;700;900&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+:root{
+  --ink:#03030d;
+  --paper:#f0ede6;
+  --neon:#ff2d55;
+  --neon2:#ff6b35;
+  --cyan:#00f5d4;
+  --gold:#ffd166;
+  --purple:#9b5de5;
+  --blue:#4361ee;
+  --lime:#b8ff57;
+  --pink:#ff85e1;
+  --dim:#0a0a1a;
+  --glass:rgba(255,255,255,.03);
+  --gb:rgba(255,255,255,.07);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--ink);color:var(--paper);font-family:'Syne',sans-serif;overflow-x:hidden;cursor:none}
+
+/* ══ CUSTOM CURSOR ══ */
+#cur{position:fixed;width:10px;height:10px;background:var(--neon);border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);mix-blend-mode:screen;transition:width .15s,height .15s,background .2s,box-shadow .2s;box-shadow:0 0 12px var(--neon)}
+#cur-ring{position:fixed;width:40px;height:40px;border:1.5px solid rgba(0,245,212,.6);border-radius:50%;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:width .28s,height .28s,border-color .28s,opacity .28s}
+body:has(a:hover,button:hover) #cur{width:26px;height:26px;background:var(--gold);box-shadow:0 0 30px var(--gold),0 0 60px rgba(255,209,102,.4)}
+body:has(a:hover,button:hover) #cur-ring{width:60px;height:60px;border-color:var(--gold);opacity:.5}
+
+/* ══ CANVAS ══ */
+#bg-canvas{position:fixed;inset:0;z-index:0;pointer-events:none}
+
+/* ══ GRAIN ══ */
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.04'/%3E%3C/svg%3E");pointer-events:none;z-index:1;opacity:.35}
+
+/* ══ AURORA (melhorada, mais cores) ══ */
+.aurora{position:fixed;border-radius:50%;filter:blur(140px);pointer-events:none;z-index:0;will-change:transform}
+.a1{width:800px;height:800px;background:rgba(255,45,85,.09);top:-220px;left:-120px;animation:aF 16s ease-in-out infinite}
+.a2{width:700px;height:700px;background:rgba(0,245,212,.07);bottom:-180px;right:-100px;animation:aF 16s ease-in-out infinite;animation-delay:-5s}
+.a3{width:550px;height:550px;background:rgba(155,93,229,.08);top:40%;left:40%;animation:aF3 18s ease-in-out infinite}
+.a4{width:450px;height:450px;background:rgba(67,97,238,.06);top:20%;right:10%;animation:aF 20s ease-in-out infinite;animation-delay:-9s}
+.a5{width:380px;height:380px;background:rgba(255,133,225,.05);bottom:30%;left:15%;animation:aF3 22s ease-in-out infinite;animation-delay:-3s}
+.a6{width:300px;height:300px;background:rgba(255,209,102,.04);top:60%;right:25%;animation:aF 14s ease-in-out infinite;animation-delay:-7s}
+@keyframes aF{0%,100%{transform:translate(0,0) scale(1)}40%{transform:translate(70px,-60px) scale(1.18)}70%{transform:translate(-50px,60px) scale(.88)}}
+@keyframes aF3{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.35)}}
+
+main{position:relative;z-index:2}
+
+/* ══ NAV ══ */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:1.1rem 3rem;display:flex;align-items:center;justify-content:space-between;backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);border-bottom:1px solid rgba(255,255,255,.04);background:rgba(3,3,13,.88);transition:all .4s}
+nav.scrolled{background:rgba(3,3,13,.98);box-shadow:0 2px 40px rgba(0,0,0,.65)}
+.nav-logo{font-family:'Bebas Neue',sans-serif;font-size:1.9rem;letter-spacing:.12em;background:linear-gradient(90deg,var(--neon),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;text-decoration:none;transition:filter .3s}
+.nav-logo:hover{filter:drop-shadow(0 0 18px rgba(255,45,85,.85))}
+.nav-links{display:flex;gap:2.4rem;list-style:none}
+.nav-links a{font-family:'Orbitron',monospace;font-size:.6rem;letter-spacing:.22em;text-transform:uppercase;text-decoration:none;color:rgba(240,237,230,.4);transition:color .3s;position:relative}
+.nav-links a::after{content:'';position:absolute;bottom:-4px;left:0;right:0;height:1px;background:var(--cyan);transform:scaleX(0);transform-origin:left;transition:transform .3s}
+.nav-links a:hover{color:var(--cyan)}.nav-links a:hover::after{transform:scaleX(1)}
+.nav-cta{font-family:'Orbitron',monospace;font-size:.6rem;letter-spacing:.15em;text-transform:uppercase;text-decoration:none;color:var(--ink);background:linear-gradient(90deg,var(--cyan),#00d4b8);padding:9px 24px;border-radius:6px;font-weight:700;transition:all .3s;position:relative;overflow:hidden}
+.nav-cta::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.3),transparent);transform:translateX(-120%);transition:transform .5s}
+.nav-cta:hover::before{transform:translateX(120%)}
+.nav-cta:hover{background:linear-gradient(90deg,var(--neon),var(--neon2));color:#fff;box-shadow:0 0 35px rgba(255,45,85,.65),0 0 70px rgba(255,45,85,.25);transform:translateY(-2px)}
+
+/* ══ HERO ══ */
+#hero{min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:2rem;position:relative;overflow:hidden}
+
+/* Badge com efeito de brilho */
+.hero-badge{display:inline-flex;align-items:center;gap:10px;border:1px solid rgba(0,245,212,.35);padding:8px 24px;border-radius:100px;font-size:.66rem;letter-spacing:.26em;text-transform:uppercase;color:var(--cyan);margin-bottom:2.2rem;animation:fadeUp .8s .2s both;background:rgba(0,245,212,.05);backdrop-filter:blur(10px);transition:all .3s;position:relative;overflow:hidden}
+.hero-badge::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(0,245,212,.15),transparent);transform:translateX(-100%);animation:badgeSweep 4s ease-in-out infinite;animation-delay:2s}
+@keyframes badgeSweep{0%,100%{transform:translateX(-100%)}50%{transform:translateX(100%)}}
+.hero-badge:hover{background:rgba(0,245,212,.12);box-shadow:0 0 35px rgba(0,245,212,.25),0 0 70px rgba(0,245,212,.1)}
+.live-dot{width:7px;height:7px;background:var(--cyan);border-radius:50%;animation:livePulse 1.6s infinite;box-shadow:0 0 12px var(--cyan)}
+@keyframes livePulse{0%,100%{opacity:1;transform:scale(1);box-shadow:0 0 12px var(--cyan)}50%{opacity:.2;transform:scale(2.6);box-shadow:0 0 24px var(--cyan)}}
+
+/* Nome / Glitch MELHORADO */
+.hero-name-wrap{position:relative;display:inline-block;margin-bottom:.3rem}
+.hero-name-shadow{font-family:'Bebas Neue',sans-serif;font-size:clamp(5.5rem,17vw,17rem);line-height:.84;letter-spacing:-.02em;position:absolute;top:10px;left:10px;-webkit-text-fill-color:var(--neon);opacity:.06;pointer-events:none;user-select:none;filter:blur(1px)}
+.hero-name{font-family:'Bebas Neue',sans-serif;font-size:clamp(5.5rem,17vw,17rem);line-height:.84;letter-spacing:-.02em;background:linear-gradient(135deg,var(--paper) 0%,#ffffff 25%,var(--neon) 50%,var(--gold) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:fadeUp .8s .4s both;background-size:200% auto;filter:drop-shadow(0 0 40px rgba(255,45,85,.3))}
+.hero-name:hover{animation:nameShimmer 2s ease-in-out infinite}
+@keyframes nameShimmer{0%{background-position:0% center}100%{background-position:200% center}}
+
+/* Glitch camadas */
+.glitch{position:relative}
+.glitch::before,.glitch::after{content:attr(data-text);position:absolute;top:0;left:0;font-family:'Bebas Neue',sans-serif;font-size:inherit;line-height:inherit;letter-spacing:inherit;background:none}
+.glitch::before{-webkit-text-fill-color:var(--cyan);animation:g1 5s infinite;clip-path:polygon(0 8%,100% 8%,100% 32%,0 32%)}
+.glitch::after{-webkit-text-fill-color:var(--neon);animation:g2 5s infinite;clip-path:polygon(0 58%,100% 58%,100% 80%,0 80%)}
+@keyframes g1{0%,80%,100%{transform:translate(0) skewX(0);opacity:0}82%{transform:translate(-10px,3px) skewX(3deg);opacity:.9}84%{transform:translate(10px,-3px) skewX(-3deg);opacity:.9}86%{transform:translate(-4px,0) skewX(1deg);opacity:.5}88%{opacity:0}}
+@keyframes g2{0%,80%,100%{transform:translate(0) skewX(0);opacity:0}82%{transform:translate(10px,-3px) skewX(-3deg);opacity:.9}84%{transform:translate(-10px,3px) skewX(3deg);opacity:.9}86%{transform:translate(4px,0) skewX(-1deg);opacity:.5}88%{opacity:0}}
+
+.hero-sub{font-family:'Orbitron',monospace;font-size:clamp(.58rem,1.8vw,.85rem);letter-spacing:.44em;text-transform:uppercase;color:var(--cyan);margin-top:1.4rem;animation:fadeUp .8s .6s both;text-shadow:0 0 20px rgba(0,245,212,.4)}
+.hero-desc{max-width:500px;font-size:.97rem;line-height:1.9;color:rgba(240,237,230,.5);margin-top:1.8rem;animation:fadeUp .8s .8s both}
+
+/* ══ ANÉIS CROMÁTICOS MELHORADOS ══ */
+.hero-rings{position:absolute;inset:0;pointer-events:none;z-index:0}
+.ring{position:absolute;border-radius:50%;border:1px solid;top:50%;left:50%;transform:translate(-50%,-50%)}
+.ring1{width:280px;height:280px;border-color:rgba(255,45,85,.12);animation:ringR 18s linear infinite}
+.ring2{width:480px;height:480px;border-color:rgba(0,245,212,.07);animation:ringR 25s linear infinite reverse}
+.ring3{width:720px;height:720px;border-color:rgba(155,93,229,.05);animation:ringR 38s linear infinite}
+.ring4{width:1050px;height:1050px;border-color:rgba(255,209,102,.04);animation:ringR 52s linear infinite reverse}
+.ring5{width:1400px;height:1400px;border-color:rgba(255,133,225,.02);animation:ringR 70s linear infinite}
+@keyframes ringR{from{transform:translate(-50%,-50%) rotate(0deg)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+
+/* ══ BOTÕES HERO ══ */
+.btn-group{display:flex;gap:1rem;margin-top:3rem;flex-wrap:wrap;justify-content:center;animation:fadeUp .8s 1s both}
+.btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:10px;font-family:'Orbitron',monospace;font-weight:700;font-size:.68rem;letter-spacing:.15em;text-transform:uppercase;text-decoration:none;border:none;cursor:none;overflow:hidden;border-radius:8px;transition:box-shadow .3s,transform .25s;isolation:isolate;white-space:nowrap;padding:15px 36px}
+.btn::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.28) 50%,transparent 62%);transform:translateX(-120%);transition:transform .55s ease;z-index:1}
+.btn:hover::after{transform:translateX(120%)}
+.btn span,.btn i{position:relative;z-index:2}
+.btn i{transition:transform .3s}
+.btn:hover i{transform:translateX(4px) scale(1.2)}
+.btn-primary{background:linear-gradient(135deg,#ff2d55,#ff6b35);color:#fff;box-shadow:0 4px 24px rgba(255,45,85,.38),0 0 0 1px rgba(255,45,85,.18)}
+.btn-primary:hover{box-shadow:0 8px 55px rgba(255,45,85,.8),0 0 90px rgba(255,45,85,.35),inset 0 0 30px rgba(255,255,255,.07);transform:translateY(-4px) scale(1.03)}
+.btn-secondary{background:transparent;color:var(--paper);border:1.5px solid rgba(240,237,230,.15)}
+.btn-secondary:hover{border-color:var(--cyan);color:var(--cyan);background:rgba(0,245,212,.08);box-shadow:0 0 40px rgba(0,245,212,.35),inset 0 0 25px rgba(0,245,212,.07);transform:translateY(-4px)}
+.btn-icon{padding:14px 18px;background:var(--glass);border:1px solid var(--gb);color:var(--paper);transition:all .3s}
+.btn-icon:hover{background:rgba(155,93,229,.18);border-color:var(--purple);color:var(--purple);box-shadow:0 0 35px rgba(155,93,229,.4);transform:translateY(-4px)}
+.ripple{position:absolute;border-radius:50%;transform:scale(0);animation:rippleA .7s linear;background:rgba(255,255,255,.2);pointer-events:none}
+@keyframes rippleA{to{transform:scale(4);opacity:0}}
+
+/* Botão Anime em Caos - DESTAQUE MÁXIMO */
+.btn-anime-launch{background:linear-gradient(135deg,#ff1744,#ff4757,#ff6b81) !important;color:white !important;border:none !important;position:relative;overflow:visible !important;box-shadow:0 0 30px rgba(255,45,85,.55),0 0 60px rgba(255,45,85,.2),inset 0 1px 0 rgba(255,255,255,.2);animation:animePulse 2.5s ease-in-out infinite, fadeUp .8s 1s both;display:inline-flex;align-items:center;gap:10px;padding:15px 32px;border-radius:8px;text-decoration:none;font-weight:700;transition:all .3s;font-family:'Orbitron',monospace;font-size:.68rem;letter-spacing:.12em;text-transform:uppercase}
+.btn-anime-launch:hover{transform:scale(1.06) translateY(-5px) !important;box-shadow:0 0 60px rgba(255,45,85,.85),0 0 120px rgba(255,45,85,.3),inset 0 1px 0 rgba(255,255,255,.3) !important;filter:brightness(1.1)}
+@keyframes animePulse{0%,100%{box-shadow:0 0 30px rgba(255,45,85,.55),0 0 60px rgba(255,45,85,.2)}50%{box-shadow:0 0 50px rgba(255,45,85,.8),0 0 100px rgba(255,45,85,.35)}}
+.launch-badge{position:absolute;top:-13px;right:-10px;background:#fff;color:#ff1744;font-size:.56rem;font-weight:900;padding:3px 10px;border-radius:20px;text-transform:uppercase;font-family:'Orbitron',monospace;letter-spacing:.1em;border:2px solid #ff1744;animation:bounceLaunch .65s ease-in-out infinite alternate;z-index:5}
+@keyframes bounceLaunch{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(-4px) rotate(2deg)}}
+
+/* ══ SCROLL IND ══ */
+.scroll-ind{position:absolute;bottom:2.2rem;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:10px;animation:fadeUp 1s 1.5s both}
+.scroll-ind span{font-family:'Space Mono',monospace;font-size:.55rem;letter-spacing:.22em;color:rgba(240,237,230,.2);text-transform:uppercase}
+.scroll-line{width:1px;height:52px;background:linear-gradient(to bottom,var(--cyan),transparent);animation:sA 1.8s ease-in-out infinite}
+@keyframes sA{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}50.001%{transform:scaleY(1);transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+
+/* ══ TICKER ══ */
+.ticker-wrap{border-top:1px solid rgba(255,255,255,.05);border-bottom:1px solid rgba(255,255,255,.05);padding:.9rem 0;overflow:hidden;background:rgba(255,45,85,.025);position:relative;z-index:2;cursor:none}
+.ticker-wrap:hover .ticker{animation-play-state:paused}
+.ticker{display:flex;white-space:nowrap;animation:ticker 24s linear infinite}
+.ticker-item{font-family:'Bebas Neue',sans-serif;font-size:1.1rem;letter-spacing:.22em;padding:0 2.5rem;color:rgba(240,237,230,.12);flex-shrink:0;transition:color .3s}
+.ticker-item:hover{color:var(--neon);text-shadow:0 0 20px var(--neon)}
+.ticker-item i{margin:0 .4rem;opacity:.6}
+.ti-neon i{color:var(--neon)}.ti-cyan i{color:var(--cyan)}.ti-gold i{color:var(--gold)}.ti-purple i{color:var(--purple)}.ti-blue i{color:var(--blue)}.ti-lime i{color:var(--lime)}.ti-pink i{color:var(--pink)}
+@keyframes ticker{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* ══ SECTIONS ══ */
+section{padding:8rem 2rem;max-width:1200px;margin:0 auto}
+.section-label{font-family:'Space Mono',monospace;font-size:.6rem;letter-spacing:.38em;text-transform:uppercase;color:var(--neon);margin-bottom:1rem;display:flex;align-items:center;gap:12px}
+.section-label::after{content:'';flex:1;max-width:60px;height:1px;background:linear-gradient(90deg,var(--neon),transparent)}
+.section-title{font-family:'Bebas Neue',sans-serif;font-size:clamp(2.8rem,8vw,5.8rem);line-height:.9;letter-spacing:.02em;margin-bottom:2rem}
+
+/* ══ ABOUT ══ */
+#about{display:grid;grid-template-columns:1fr 1fr;gap:5rem;align-items:center}
+.about-visual{position:relative}
+.about-frame{width:100%;aspect-ratio:1;max-width:420px;background:var(--dim);border:1px solid rgba(155,93,229,.3);border-radius:20px;overflow:hidden;position:relative}
+.about-frame-inner{width:100%;height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1rem;background:radial-gradient(circle at 50% 40%,rgba(155,93,229,.3) 0%,transparent 70%)}
+.avatar-icon{font-size:5.5rem;color:var(--purple);animation:float 4s ease-in-out infinite;filter:drop-shadow(0 0 50px rgba(155,93,229,.9))}
+@keyframes float{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-20px) scale(1.05)}}
+.frame-tag{font-family:'Orbitron',monospace;font-size:.72rem;letter-spacing:.2em;color:var(--purple);text-transform:uppercase;text-shadow:0 0 15px rgba(155,93,229,.5)}
+.about-frame::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(155,93,229,.15) 0%,transparent 50%,rgba(0,245,212,.08) 100%);pointer-events:none}
+.corner{position:absolute;width:24px;height:24px;border-color:var(--cyan);border-style:solid;transition:all .3s}
+.corner-tl{top:-2px;left:-2px;border-width:2px 0 0 2px}
+.corner-tr{top:-2px;right:-2px;border-width:2px 2px 0 0}
+.corner-bl{bottom:-2px;left:-2px;border-width:0 0 2px 2px}
+.corner-br{bottom:-2px;right:-2px;border-width:0 2px 2px 0}
+.about-frame:hover .corner{width:32px;height:32px;border-color:var(--neon)}
+.about-stats{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:2rem}
+.stat-card{background:var(--glass);border:1px solid var(--gb);border-radius:14px;padding:1.4rem;transition:all .35s;position:relative;overflow:hidden;cursor:none}
+.stat-card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,var(--neon),var(--purple));opacity:0;transition:opacity .35s}
+.stat-card:hover::before{opacity:.08}
+.stat-card:hover{border-color:var(--neon);transform:translateY(-7px);box-shadow:0 16px 45px rgba(255,45,85,.28),0 0 50px rgba(255,45,85,.1)}
+.stat-num{font-family:'Bebas Neue',sans-serif;font-size:3rem;color:var(--neon);line-height:1;position:relative;z-index:1;transition:color .3s}
+.stat-label{font-size:.72rem;color:rgba(240,237,230,.38);letter-spacing:.05em;margin-top:5px;position:relative;z-index:1}
+.about-text p{color:rgba(240,237,230,.58);line-height:1.9;font-size:.97rem;margin-bottom:1.2rem}
+.about-text p strong{color:var(--cyan);font-weight:700}
+
+/* Scan line */
+.scan-line{position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);animation:scanMove 3.5s linear infinite;z-index:3;pointer-events:none;opacity:.5}
+@keyframes scanMove{0%{top:0}100%{top:100%}}
+
+/* ══ MINDSET ══ */
+#mindset{border-top:1px solid rgba(255,255,255,.05);border-bottom:1px solid rgba(255,255,255,.05);background:linear-gradient(135deg,rgba(255,45,85,.04) 0%,rgba(155,93,229,.04) 100%)}
+.mindset-wrapper{display:grid;grid-template-columns:1.2fr .8fr;gap:3rem;align-items:center}
+.mindset-quote{position:relative}
+.mindset-quote>i{position:absolute;font-size:5rem;color:var(--neon);opacity:.07;top:-20px;left:-20px;transform:rotate(180deg)}
+.mindset-text{font-size:1rem;line-height:2;color:rgba(240,237,230,.68);padding-left:2rem;border-left:3px solid transparent;background-image:linear-gradient(var(--ink),var(--ink)),linear-gradient(to bottom,var(--neon),var(--purple),var(--cyan));background-origin:border-box;background-clip:padding-box,border-box;position:relative}
+.mindset-text p{margin-bottom:.9rem}
+.mindset-highlight{color:var(--cyan);font-weight:700}
+
+.mindset-stats{display:flex;flex-direction:column;gap:1.6rem}
+.mindset-card{background:rgba(12,12,26,.85);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.07);border-radius:22px;padding:2rem;transition:all .38s cubic-bezier(.25,.46,.45,.94);position:relative;overflow:hidden}
+.mindset-card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,var(--purple),var(--neon));opacity:0;transition:opacity .38s;z-index:0}
+.mindset-card:hover::before{opacity:.09}
+.mindset-card:hover{border-color:var(--purple);box-shadow:0 24px 55px rgba(155,93,229,.32),0 0 60px rgba(155,93,229,.1);transform:translateY(-12px)}
+.mindset-card i,.mindset-card h3,.mindset-card p{position:relative;z-index:1}
+.mindset-card i{font-size:2.2rem;color:var(--gold);margin-bottom:1rem;display:block;transition:transform .38s,filter .38s}
+.mindset-card:hover i{transform:scale(1.25) rotate(-10deg);filter:drop-shadow(0 0 18px var(--gold))}
+.mindset-card h3{font-family:'Bebas Neue',sans-serif;font-size:1.9rem;letter-spacing:.05em;margin-bottom:.5rem}
+.mindset-card p{color:rgba(240,237,230,.38);font-size:.87rem}
+
+/* ══ SKILLS ══ */
+#skills{text-align:center}
+.skills-grid{display:flex;flex-wrap:wrap;gap:1rem;justify-content:center;margin-top:3rem}
+.skill-tag{display:flex;align-items:center;gap:10px;padding:12px 26px;background:var(--glass);border:1px solid var(--gb);border-radius:100px;font-size:.82rem;font-weight:600;letter-spacing:.05em;transition:all .38s cubic-bezier(.25,.46,.45,.94);cursor:none;position:relative;overflow:hidden;opacity:0;transform:translateY(24px)}
+.skill-tag.visible{opacity:1;transform:translateY(0)}
+.skill-tag::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,45,85,.1),transparent);transform:translateX(-100%);transition:transform .6s}
+.skill-tag:hover::before{transform:translateX(100%)}
+.skill-tag i{font-size:1rem;transition:transform .38s,color .38s}
+.skill-tag:nth-child(1):hover{border-color:var(--neon);color:var(--neon);box-shadow:0 0 30px rgba(255,45,85,.4),inset 0 0 20px rgba(255,45,85,.07)}
+.skill-tag:nth-child(2):hover{border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 30px rgba(0,245,212,.4),inset 0 0 20px rgba(0,245,212,.07)}
+.skill-tag:nth-child(3):hover{border-color:var(--gold);color:var(--gold);box-shadow:0 0 30px rgba(255,209,102,.4),inset 0 0 20px rgba(255,209,102,.07)}
+.skill-tag:nth-child(4):hover{border-color:var(--purple);color:var(--purple);box-shadow:0 0 30px rgba(155,93,229,.4),inset 0 0 20px rgba(155,93,229,.07)}
+.skill-tag:nth-child(5):hover{border-color:var(--blue);color:var(--blue);box-shadow:0 0 30px rgba(67,97,238,.4),inset 0 0 20px rgba(67,97,238,.07)}
+.skill-tag:nth-child(6):hover{border-color:var(--lime);color:var(--lime);box-shadow:0 0 30px rgba(184,255,87,.4),inset 0 0 20px rgba(184,255,87,.07)}
+.skill-tag:nth-child(7):hover{border-color:var(--pink);color:var(--pink);box-shadow:0 0 30px rgba(255,133,225,.4),inset 0 0 20px rgba(255,133,225,.07)}
+.skill-tag:nth-child(8):hover{border-color:var(--neon2);color:var(--neon2);box-shadow:0 0 30px rgba(255,107,53,.4),inset 0 0 20px rgba(255,107,53,.07)}
+.skill-tag:nth-child(9):hover{border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 30px rgba(0,245,212,.4),inset 0 0 20px rgba(0,245,212,.07)}
+.skill-tag:hover{transform:scale(1.08) translateY(-6px)}
+.skill-tag:hover i{transform:rotate(14deg) scale(1.3)}
+
+/* Tooltip */
+.skill-tag[data-tip]{position:relative}
+.skill-tag[data-tip]::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 12px);left:50%;transform:translateX(-50%) translateY(8px);background:rgba(10,10,26,.96);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:7px 16px;font-family:'Space Mono',monospace;font-size:.55rem;letter-spacing:.08em;color:var(--paper);white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .28s,transform .28s;z-index:10;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+.skill-tag[data-tip]:hover::after{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ══ PORTFOLIO ══ */
+#portfolio{border-top:1px solid rgba(255,255,255,.05)}
+.portfolio-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.4rem;margin-top:1rem}
+.portfolio-grid .card:first-child{grid-column:1/3}
+.portfolio-grid .card:nth-child(4){grid-column:2/4}
+.card{position:relative;aspect-ratio:16/10;border-radius:20px;overflow:hidden;cursor:none;border:1px solid rgba(255,255,255,.06);transition:all .48s cubic-bezier(.25,.46,.45,.94);box-shadow:0 14px 45px rgba(0,0,0,.6)}
+.card:hover{transform:scale(1.03) translateY(-10px);z-index:5;border-color:rgba(0,245,212,.5);box-shadow:0 40px 70px rgba(0,245,212,.18),0 0 60px rgba(0,245,212,.12),inset 0 0 30px rgba(0,245,212,.03)}
+.card-img{width:100%;height:100%;object-fit:cover;transition:transform .75s ease,filter .55s ease;filter:saturate(.65) brightness(.7)}
+.card:hover .card-img{transform:scale(1.15);filter:saturate(1.25) brightness(.95)}
+.card-bg{width:100%;height:100%;display:flex;align-items:center;justify-content:center;position:relative;background-size:cover;background-position:center}
+.cb1{background:linear-gradient(135deg,#0d001f,#2a0050,#ff3c5f11)}
+.cb2{background:linear-gradient(135deg,#001020,#003366,#00f5d411)}
+.cb3{background:linear-gradient(135deg,#100800,#3d1a00,#ffd16611)}
+.cb4{background:linear-gradient(135deg,#08001a,#1e0055,#9b5de511)}
+.cb5{background:linear-gradient(135deg,#00100a,#003320,#00f5d411)}
+.card-icon{position:absolute;font-size:5.5rem;color:rgba(255,255,255,.25);filter:drop-shadow(0 0 45px rgba(255,255,255,.12));transition:opacity .45s,transform .45s;pointer-events:none}
+.card:hover .card-icon{opacity:0;transform:scale(.5)}
+.card-overlay{position:absolute;inset:0;background:linear-gradient(to top,rgba(3,3,13,.98) 0%,rgba(3,3,13,.5) 55%,transparent 100%);opacity:0;transition:opacity .48s;display:flex;align-items:flex-end}
+.card:hover .card-overlay{opacity:1}
+.card-content{padding:1.8rem;transform:translateY(30px);transition:transform .48s;width:100%}
+.card:hover .card-content{transform:translateY(0)}
+.card-content h3{font-family:'Bebas Neue',sans-serif;font-size:1.8rem;letter-spacing:.05em;color:var(--paper);margin-bottom:.5rem;text-shadow:0 2px 20px rgba(0,0,0,.8)}
+.card-desc{font-size:.8rem;color:rgba(240,237,230,.55);line-height:1.7;margin-bottom:.9rem}
+.card-tags{display:flex;flex-wrap:wrap;gap:.45rem}
+.ctag{display:inline-flex;align-items:center;gap:5px;background:rgba(0,245,212,.1);border:1px solid rgba(0,245,212,.22);border-radius:100px;padding:4px 13px;font-family:'Space Mono',monospace;font-size:.57rem;letter-spacing:.08em;color:var(--cyan);transition:all .3s}
+.ctag:hover{background:rgba(0,245,212,.22);border-color:var(--cyan);transform:scale(1.06);box-shadow:0 0 12px rgba(0,245,212,.3)}
+.card-num{position:absolute;top:1rem;right:1rem;font-family:'Orbitron',monospace;font-size:.55rem;letter-spacing:.15em;color:rgba(240,237,230,.3);background:rgba(3,3,13,.65);padding:4px 11px;border-radius:100px;border:1px solid rgba(255,255,255,.08);z-index:4;transition:color .3s,border-color .3s,box-shadow .3s}
+.card:hover .card-num{color:var(--cyan);border-color:rgba(0,245,212,.4);box-shadow:0 0 14px rgba(0,245,212,.2)}
+/* Shine sweep */
+.card::before{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.08) 50%,transparent 60%);transform:translateX(-120%);transition:transform .65s ease;z-index:3;pointer-events:none}
+.card:hover::before{transform:translateX(120%)}
+
+/* ══ INSTAGRAM ══ */
+#instagram{border-top:1px solid rgba(255,255,255,.05);text-align:center}
+.insta-link{display:inline-flex;align-items:center;gap:18px;padding:22px 56px;background:linear-gradient(135deg,#833ab4,#fd1d1d,#fcb045);border-radius:100px;text-decoration:none;color:white;font-family:'Syne',sans-serif;font-weight:800;font-size:1.2rem;letter-spacing:-.01em;margin-top:3rem;position:relative;overflow:hidden;transition:transform .35s cubic-bezier(.2,.9,.4,1),box-shadow .35s;cursor:none;box-shadow:0 16px 55px rgba(253,29,29,.38),0 0 0 1px rgba(255,255,255,.07)}
+.insta-link::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent);transform:translateX(-100%);transition:transform .65s}
+.insta-link:hover::before{transform:translateX(100%)}
+.insta-link i{font-size:1.9rem;transition:transform .38s}
+.insta-link:hover i{transform:scale(1.4) rotate(12deg)}
+.insta-link:hover{transform:scale(1.07) translateY(-12px);box-shadow:0 35px 80px rgba(253,29,29,.6),0 0 100px rgba(253,29,29,.2)}
+.insta-handle{font-family:'Orbitron',monospace;font-size:.72rem;letter-spacing:.1em;color:rgba(240,237,230,.3);margin-top:1.3rem;display:block}
+
+/* ══ PARTNERS ══ */
+#partners{border-top:1px solid rgba(255,255,255,.05);text-align:center}
+.partners-desc{color:rgba(240,237,230,.38);font-size:.92rem;margin-bottom:3rem;line-height:1.8;max-width:520px;margin-left:auto;margin-right:auto}
+.partners-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.4rem;max-width:700px;margin:0 auto}
+.partner-card{position:relative;padding:2.2rem 2.4rem;background:var(--glass);border:1px solid var(--gb);border-radius:18px;text-decoration:none;color:var(--paper);font-family:'Orbitron',monospace;font-size:.72rem;letter-spacing:.1em;transition:all .38s cubic-bezier(.25,.46,.45,.94);overflow:hidden;cursor:none;backdrop-filter:blur(10px);display:flex;flex-direction:column;align-items:center;text-align:center;gap:.4rem}
+.partner-card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,var(--neon),var(--purple));opacity:0;transition:opacity .38s;z-index:0}
+.partner-card:hover::before{opacity:.09}
+.partner-card:hover{border-color:var(--purple);box-shadow:0 26px 55px rgba(155,93,229,.3),0 0 60px rgba(155,93,229,.1);transform:translateY(-12px) scale(1.03)}
+.partner-card::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.07) 50%,transparent 60%);transform:translateX(-120%);transition:transform .58s;z-index:2;pointer-events:none}
+.partner-card:hover::after{transform:translateX(120%)}
+.partner-card i{font-size:2.4rem;color:var(--gold);margin-bottom:.7rem;transition:transform .38s,color .38s,filter .38s;position:relative;z-index:1;display:block}
+.partner-card:hover i{transform:scale(1.4) rotate(-10deg);color:var(--neon);filter:drop-shadow(0 0 18px var(--neon))}
+.partner-at{display:block;position:relative;z-index:1;color:var(--cyan);font-size:.88rem}
+.partner-name{position:relative;z-index:1;font-weight:700;font-size:.9rem;font-family:'Syne',sans-serif;letter-spacing:.04em}
+.partner-card-wide{grid-column:1/-1;max-width:340px;margin:0 auto;width:100%}
+
+/* ══ FOOTER ══ */
+footer{border-top:1px solid rgba(255,255,255,.05);padding:4.5rem 2rem;text-align:center;position:relative;z-index:2}
+footer::before{content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);width:200px;height:1px;background:linear-gradient(90deg,transparent,var(--neon),transparent)}
+.footer-logo{font-family:'Bebas Neue',sans-serif;font-size:3.5rem;letter-spacing:.12em;background:linear-gradient(135deg,var(--neon),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;transition:filter .3s;display:inline-block}
+.footer-logo:hover{filter:drop-shadow(0 0 30px rgba(255,45,85,.75))}
+.footer-copy{font-family:'Space Mono',monospace;font-size:.58rem;letter-spacing:.18em;color:rgba(240,237,230,.15);margin-top:1.2rem;text-transform:uppercase;line-height:2.2}
+
+/* ══ REVEAL ══ */
+@keyframes fadeUp{from{opacity:0;transform:translateY(36px)}to{opacity:1;transform:translateY(0)}}
+.reveal{opacity:0;transform:translateY(48px);transition:opacity .9s ease,transform .9s ease}
+.reveal.visible{opacity:1;transform:translateY(0)}
+.rd1{transition-delay:.12s}.rd2{transition-delay:.24s}.rd3{transition-delay:.36s}
+
+/* ══ RESPONSIVE ══ */
+@media(max-width:900px){nav{padding:1rem 1.5rem}.nav-links{display:none}}
+@media(max-width:768px){#about{grid-template-columns:1fr;gap:3rem}.mindset-wrapper{grid-template-columns:1fr}.portfolio-grid{grid-template-columns:1fr 1fr}.portfolio-grid .card:first-child,.portfolio-grid .card:nth-child(4){grid-column:1/-1}.about-stats{grid-template-columns:1fr 1fr}}
+@media(max-width:480px){.portfolio-grid{grid-template-columns:1fr}.portfolio-grid .card:first-child,.portfolio-grid .card:nth-child(4){grid-column:1}.partners-grid{grid-template-columns:1fr}.partner-card-wide{grid-column:1}#cur,#cur-ring{display:none}body{cursor:auto}.btn,.insta-link,.partner-card,.skill-tag,.card{cursor:pointer}nav{padding:.8rem 1.2rem}.btn{padding:12px 18px;font-size:.64rem}.btn-group{gap:.7rem}}
+</style>
+</head>
+<body>
+
+<div id="cur"></div>
+<div id="cur-ring"></div>
+<canvas id="bg-canvas"></canvas>
+<div class="aurora a1"></div>
+<div class="aurora a2"></div>
+<div class="aurora a3"></div>
+<div class="aurora a4"></div>
+<div class="aurora a5"></div>
+<div class="aurora a6"></div>
+
+<nav id="main-nav">
+  <a href="#hero" class="nav-logo">K4IKY</a>
+  <ul class="nav-links">
+    <li><a href="#about">Sobre</a></li>
+    <li><a href="#skills">Skills</a></li>
+    <li><a href="#portfolio">Portfólio</a></li>
+    <li><a href="#partners">Parceiros</a></li>
+  </ul>
+  <a href="https://wa.me/5588988152717" target="_blank" class="nav-cta ripple-btn">Contato</a>
+</nav>
+
+<main>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-rings">
+    <div class="ring ring1"></div>
+    <div class="ring ring2"></div>
+    <div class="ring ring3"></div>
+    <div class="ring ring4"></div>
+    <div class="ring ring5"></div>
+  </div>
+
+  <div class="hero-badge">
+    <div class="live-dot"></div>
+    Animador 2D · 5 Anos de Arte · Brasil
+  </div>
+
+  <div class="hero-name-wrap">
+    <div class="hero-name-shadow">K4IKY</div>
+    <h1 class="hero-name glitch" data-text="K4IKY">K4IKY</h1>
+  </div>
+
+  <p class="hero-sub">Animação 2D &nbsp;·&nbsp; Arte Digital &nbsp;·&nbsp; Storytelling Visual</p>
+  <p class="hero-desc">Dando vida a personagens e histórias há 5 anos. Criação autoral, traços únicos e animações que prendem o olhar.</p>
+
+  <div class="btn-group">
+    <a href="https://portifolioweb.github.io/anime-em-caos/" target="_blank" class="btn btn-anime-launch ripple-btn">
+      <i class="fa-solid fa-dna"></i>
+      <span>Anime em Caos</span>
+      <div class="launch-badge">Novo</div>
+    </a>
+    <a href="#portfolio" class="btn btn-primary ripple-btn"><i class="fa-solid fa-play"></i><span>Ver Trabalhos</span></a>
+    <a href="https://www.instagram.com/k4iky_18?igsh=d3YyemE3Ym00d2Jv" target="_blank" class="btn btn-secondary ripple-btn"><i class="fa-brands fa-instagram"></i><span>Seguir no Insta</span></a>
+    <a href="#about" class="btn btn-icon ripple-btn"><i class="fa-solid fa-user"></i></a>
+  </div>
+
+  <div class="scroll-ind">
+    <div class="scroll-line"></div>
+    <span>Scroll</span>
+  </div>
+</section>
+
+<!-- TICKER -->
+<div class="ticker-wrap">
+  <div class="ticker">
+    <span class="ticker-item ti-neon"><i class="fa-solid fa-pen-nib"></i> ANIMADOR 2D</span>
+    <span class="ticker-item ti-cyan"><i class="fa-solid fa-film"></i> FRAME A FRAME</span>
+    <span class="ticker-item ti-gold"><i class="fa-solid fa-star"></i> DESIGN DE PERSONAGEM</span>
+    <span class="ticker-item ti-purple"><i class="fa-solid fa-bolt"></i> MOTION &amp; VFX</span>
+    <span class="ticker-item ti-blue"><i class="fa-solid fa-palette"></i> ARTE DIGITAL</span>
+    <span class="ticker-item ti-lime"><i class="fa-solid fa-rotate"></i> LOOPS ANIMADOS</span>
+    <span class="ticker-item ti-pink"><i class="fa-solid fa-masks-theater"></i> STORYTELLING</span>
+    <span class="ticker-item ti-neon"><i class="fa-solid fa-dna"></i> ANIME EM CAOS</span>
+    <!-- duplicate for loop -->
+    <span class="ticker-item ti-neon"><i class="fa-solid fa-pen-nib"></i> ANIMADOR 2D</span>
+    <span class="ticker-item ti-cyan"><i class="fa-solid fa-film"></i> FRAME A FRAME</span>
+    <span class="ticker-item ti-gold"><i class="fa-solid fa-star"></i> DESIGN DE PERSONAGEM</span>
+    <span class="ticker-item ti-purple"><i class="fa-solid fa-bolt"></i> MOTION &amp; VFX</span>
+    <span class="ticker-item ti-blue"><i class="fa-solid fa-palette"></i> ARTE DIGITAL</span>
+    <span class="ticker-item ti-lime"><i class="fa-solid fa-rotate"></i> LOOPS ANIMADOS</span>
+    <span class="ticker-item ti-pink"><i class="fa-solid fa-masks-theater"></i> STORYTELLING</span>
+    <span class="ticker-item ti-neon"><i class="fa-solid fa-dna"></i> ANIME EM CAOS</span>
+  </div>
+</div>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="about-visual">
+    <div class="about-frame">
+      <div class="scan-line"></div>
+      <div class="about-frame-inner">
+        <i class="fa-solid fa-user-astronaut avatar-icon"></i>
+        <span class="frame-tag">K4IKY · 2D Artist</span>
+      </div>
+      <div class="corner corner-tl"></div>
+      <div class="corner corner-tr"></div>
+      <div class="corner corner-bl"></div>
+      <div class="corner corner-br"></div>
+    </div>
+    <div class="about-stats">
+      <div class="stat-card"><div class="stat-num" data-target="5">0</div><div class="stat-label">Anos de Arte</div></div>
+      <div class="stat-card"><div class="stat-num" data-target="120">0</div><div class="stat-label">Projetos Concluídos</div></div>
+      <div class="stat-card"><div class="stat-num" data-target="47">0</div><div class="stat-label">Personagens Criados</div></div>
+      <div class="stat-card"><div class="stat-num" data-target="3">0</div><div class="stat-label">Prêmios Recebidos</div></div>
+    </div>
+  </div>
+
+  <div class="about-text">
+    <div class="section-label"><i class="fa-solid fa-user"></i> Sobre mim</div>
+    <h2 class="section-title reveal">Quem é<br>o K4IKY?</h2>
+    <p class="reveal rd1">Sou animador 2D com <strong>5 anos de trajetória</strong> construída na base da disciplina, da repetição e de madrugadas com propósito.</p>
+    <p class="reveal rd2">Especializado em animação frame a frame, design de personagem e storytelling visual — crio personagens que <strong>sentem, reagem e respiram</strong>.</p>
+    <p class="reveal rd3">Criador do canal <strong>Anime em Caos</strong>, onde exploro a fronteira entre animação brasileira e cultura otaku com estética única e voz autoral.</p>
+  </div>
+</section>
+
+<!-- MINDSET -->
+<section id="mindset">
+  <div class="section-label" style="justify-content:center"><i class="fa-solid fa-brain"></i> A Jornada</div>
+  <h2 class="section-title reveal" style="text-align:center">A MENTE QUE<br>NÃO PARA</h2>
+  <div class="mindset-wrapper reveal">
+    <div class="mindset-quote">
+      <i class="fa-solid fa-quote-right"></i>
+      <div class="mindset-text">
+        <p>Enquanto muita gente confundia <span class="mindset-highlight">liberdade com perder tempo</span>, eu fazia silêncio.</p>
+        <p>Sem plateia, sem aplauso. Só eu, minhas metas e uma <span class="mindset-highlight">disciplina meio doentia</span> que poucos entendiam.</p>
+        <p>Quando os outros viravam madrugada em festa, eu virava pensando em como sair da média. Enquanto brindavam, eu brindava com <span class="mindset-highlight">progresso invisível</span>.</p>
+        <p>Me chamavam de exagerado. De obsessivo. <em>Mas ninguém vê o preço… só quer ver o resultado.</em></p>
+        <p>Os dias eram iguais — acordar, trabalhar, aprender, errar, repetir. Sem glamour. Só <span class="mindset-highlight">consistência</span>.</p>
+        <p>Hoje tenho direção. Casa própria. Família. Estrutura. O mais importante: <span class="mindset-highlight">saber onde estou indo</span>.</p>
+        <p>Eu não venci porque tive sorte.</p>
+        <p><span class="mindset-highlight" style="font-size:1.15rem">Vencer não é um objetivo. É padrão.</span></p>
+      </div>
+    </div>
+    <div class="mindset-stats">
+      <div class="mindset-card"><i class="fa-solid fa-clock"></i><h3>5 anos</h3><p>de madrugadas silenciosas e evolução constante</p></div>
+      <div class="mindset-card"><i class="fa-solid fa-fire"></i><h3>Disciplina</h3><p>o combustível que transforma sonho em realidade</p></div>
+      <div class="mindset-card"><i class="fa-solid fa-flag-checkered"></i><h3>Padrão</h3><p>vencer não é acaso, é rotina</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- SKILLS -->
+<section id="skills">
+  <div class="section-label" style="justify-content:center"><i class="fa-solid fa-gear"></i> Habilidades</div>
+  <h2 class="section-title reveal">O que eu faço</h2>
+  <div class="skills-grid">
+    <div class="skill-tag" data-tip="Criação de personagens únicos"><i class="fa-solid fa-pencil"></i> Design de Personagem</div>
+    <div class="skill-tag" data-tip="Frame a frame, traço a traço"><i class="fa-solid fa-film"></i> Animação 2D Frame a Frame</div>
+    <div class="skill-tag" data-tip="Micro expressões que dão vida"><i class="fa-solid fa-masks-theater"></i> Expressão e Emoção</div>
+    <div class="skill-tag" data-tip="Movimento natural e orgânico"><i class="fa-solid fa-water"></i> Animação Fluida</div>
+    <div class="skill-tag" data-tip="Narrativa visual planejada"><i class="fa-solid fa-book-open"></i> Storyboard</div>
+    <div class="skill-tag" data-tip="Paletas que contam histórias"><i class="fa-solid fa-palette"></i> Paleta e Colorização</div>
+    <div class="skill-tag" data-tip="Fogo, energia, explosões"><i class="fa-solid fa-bolt"></i> Motion &amp; Efeitos</div>
+    <div class="skill-tag" data-tip="Do esboço ao produto final"><i class="fa-solid fa-draw-polygon"></i> Arte Conceitual</div>
+    <div class="skill-tag" data-tip="Loops perfeitos e hipnóticos"><i class="fa-solid fa-rotate"></i> Loops Animados</div>
+  </div>
+</section>
+
+<!-- PORTFOLIO -->
+<section id="portfolio">
+  <div class="section-label"><i class="fa-solid fa-folder-open"></i> Trabalhos</div>
+  <h2 class="section-title reveal">Portfólio</h2>
+  <div class="portfolio-grid reveal">
+    <div class="card">
+      <span class="card-num">01 / 05</span>
+      <div class="card-bg cb1">
+        <img class="card-img" src="https://images.unsplash.com/photo-1612036782180-6f0b6cd846fe?q=80&w=1000&auto=format&fit=crop" alt="Personagem Herói">
+        <i class="fa-solid fa-mask card-icon"></i>
+      </div>
+      <div class="card-overlay">
+        <div class="card-content">
+          <h3>Personagem Herói</h3>
+          <p class="card-desc">Design completo de herói original — desde os primeiros esboços até a animação final em loop.</p>
+          <div class="card-tags">
+            <span class="ctag"><i class="fa-solid fa-pen-nib"></i> Design</span>
+            <span class="ctag"><i class="fa-solid fa-film"></i> Animação</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <span class="card-num">02 / 05</span>
+      <div class="card-bg cb2">
+        <img class="card-img" src="https://images.unsplash.com/photo-1581833971358-2c8b550f87b3?q=80&w=1000&auto=format&fit=crop" alt="Cena de Ação">
+        <i class="fa-solid fa-wind card-icon"></i>
+      </div>
+      <div class="card-overlay">
+        <div class="card-content">
+          <h3>Cena de Ação</h3>
+          <p class="card-desc">Sequência dinâmica com timing preciso. Movimentos rápidos, impacto visual e fluidez.</p>
+          <div class="card-tags">
+            <span class="ctag"><i class="fa-solid fa-video"></i> Animação 2D</span>
+            <span class="ctag"><i class="fa-solid fa-wand-magic-sparkles"></i> VFX</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <span class="card-num">03 / 05</span>
+      <div class="card-bg cb3">
+        <img class="card-img" src="https://images.unsplash.com/photo-1541701494587-cb58502866ab?q=80&w=1000&auto=format&fit=crop" alt="Criatura Fantasia">
+        <i class="fa-solid fa-dragon card-icon"></i>
+      </div>
+      <div class="card-overlay">
+        <div class="card-content">
+          <h3>Criatura Fantasia</h3>
+          <p class="card-desc">Conceito e arte final de criatura mítica. Do esboço à colorização detalhada.</p>
+          <div class="card-tags">
+            <span class="ctag"><i class="fa-solid fa-hat-wizard"></i> Conceito</span>
+            <span class="ctag"><i class="fa-solid fa-palette"></i> Arte</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <span class="card-num">04 / 05</span>
+      <div class="card-bg cb4">
+        <img class="card-img" src="https://images.unsplash.com/photo-1635805737707-575885ab0820?q=80&w=1000&auto=format&fit=crop" alt="VFX 2D">
+        <i class="fa-solid fa-meteor card-icon"></i>
+      </div>
+      <div class="card-overlay">
+        <div class="card-content">
+          <h3>VFX 2D</h3>
+          <p class="card-desc">Efeitos especiais handmade — fogo, energia, explosões e partículas criadas frame a frame.</p>
+          <div class="card-tags">
+            <span class="ctag"><i class="fa-solid fa-wand-magic-sparkles"></i> Efeitos Especiais</span>
+            <span class="ctag"><i class="fa-solid fa-rotate"></i> Loop</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <span class="card-num">05 / 05</span>
+      <div class="card-bg cb5">
+        <img class="card-img" src="https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?q=80&w=1000&auto=format&fit=crop" alt="Expressão e Emoção">
+        <i class="fa-regular fa-face-smile card-icon"></i>
+      </div>
+      <div class="card-overlay">
+        <div class="card-content">
+          <h3>Expressão &amp; Emoção</h3>
+          <p class="card-desc">Character acting no mais alto nível — onde micro expressões fazem o personagem ganhar vida.</p>
+          <div class="card-tags">
+            <span class="ctag"><i class="fa-solid fa-heart"></i> Character Acting</span>
+            <span class="ctag"><i class="fa-solid fa-masks-theater"></i> Expressão</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- INSTAGRAM -->
+<section id="instagram">
+  <div class="section-label" style="justify-content:center"><i class="fa-brands fa-instagram"></i> Social</div>
+  <h2 class="section-title reveal">Acompanhe<br>o trabalho</h2>
+  <p class="reveal rd1" style="color:rgba(240,237,230,.44);max-width:480px;margin:0 auto;line-height:1.85;text-align:center">
+    Novos projetos, WIPs, bastidores e conteúdo exclusivo no Instagram. Vem ver de perto.
+  </p>
+  <div class="reveal rd2" style="text-align:center">
+    <a href="https://www.instagram.com/k4iky_18?igsh=d3YyemE3Ym00d2Jv" target="_blank" class="insta-link ripple-btn">
+      <i class="fa-brands fa-instagram"></i><span>@k4iky_18</span>
+    </a>
+    <span class="insta-handle">instagram.com/k4iky_18</span>
+  </div>
+</section>
+
+<!-- PARTNERS -->
+<section id="partners">
+  <div class="section-label" style="justify-content:center"><i class="fa-solid fa-users"></i> Network</div>
+  <h2 class="section-title reveal">Parceiros<br>Criativos</h2>
+  <p class="partners-desc reveal rd1">
+    Talentos incríveis com quem compartilho palco e criatividade. Dá uma olhada no trabalho deles.
+  </p>
+  <div class="partners-grid reveal rd2">
+    <a href="https://www.instagram.com/natalzueira" target="_blank" class="partner-card">
+      <i class="fa-solid fa-user-astronaut"></i>
+      <span class="partner-at">@</span><span class="partner-name">natalzueira</span>
+    </a>
+    <a href="https://www.instagram.com/samuelmendes0" target="_blank" class="partner-card">
+      <i class="fa-solid fa-user-astronaut"></i>
+      <span class="partner-at">@</span><span class="partner-name">samuelmendes0</span>
+    </a>
+    <a href="https://www.instagram.com/ronaldopires_1" target="_blank" class="partner-card">
+      <i class="fa-solid fa-user-astronaut"></i>
+      <span class="partner-at">@</span><span class="partner-name">ronaldopires_1</span>
+    </a>
+    <a href="https://www.instagram.com/jrgeek.oficial" target="_blank" class="partner-card">
+      <i class="fa-solid fa-user-astronaut"></i>
+      <span class="partner-at">@</span><span class="partner-name">jrgeek.oficial</span>
+    </a>
+    <a href="https://www.instagram.com/hypeinfinity.ofc" target="_blank" class="partner-card partner-card-wide">
+      <i class="fa-solid fa-infinity"></i>
+      <span class="partner-at">@</span><span class="partner-name">hypeinfinity.ofc</span>
+    </a>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">K4IKY</div>
+  <p class="footer-copy">
+    © 2026 K4IKY · Animador 2D · Todos os direitos reservados<br>
+    Feito com <i class="fa-solid fa-heart" style="color:var(--neon)"></i> e muito frame-by-frame
+  </p>
+</footer>
+
+</main>
+
+<script>
+// ══ CURSOR ══
+const cur=document.getElementById('cur'),ring=document.getElementById('cur-ring');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cur.style.left=mx+'px';cur.style.top=my+'px'});
+(function animR(){rx+=(mx-rx)*.12;ry+=(my-ry)*.12;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(animR)})();
+
+// ══ CANVAS ══
+const canvas=document.getElementById('bg-canvas'),ctx=canvas.getContext('2d');
+function resize(){canvas.width=innerWidth;canvas.height=innerHeight}
+resize();window.addEventListener('resize',resize);
+const COLS=['#ff2d55','#00f5d4','#9b5de5','#ffd166','#4361ee','#b8ff57','#ff85e1','#ff6b35'];
+
+class Particle{
+  constructor(){this.reset(true)}
+  reset(i){
+    this.x=Math.random()*canvas.width;
+    this.y=i?Math.random()*canvas.height:canvas.height+10;
+    this.r=Math.random()*2+.3;
+    this.sp=Math.random()*.5+.08;
+    this.col=COLS[Math.floor(Math.random()*COLS.length)];
+    this.al=Math.random()*.5+.06;
+    this.dr=(Math.random()-.5)*.2;
+    this.ph=Math.random()*Math.PI*2;
+    this.shape=Math.random()>.8?'square':'circle';
+  }
+  update(){this.y-=this.sp;this.x+=this.dr;this.ph+=.025;if(this.y<-10)this.reset(false)}
+  draw(){
+    const a=this.al*(.7+.3*Math.sin(this.ph));
+    ctx.save();ctx.globalAlpha=a;ctx.fillStyle=this.col;ctx.shadowBlur=16;ctx.shadowColor=this.col;
+    if(this.shape==='square'){ctx.translate(this.x,this.y);ctx.rotate(this.ph);ctx.fillRect(-this.r,-this.r,this.r*2,this.r*2);}
+    else{ctx.beginPath();ctx.arc(this.x,this.y,this.r,0,Math.PI*2);ctx.fill();}
+    ctx.restore();
+  }
+}
+
+class FloatP{
+  constructor(){this.x=Math.random()*innerWidth;this.y=Math.random()*innerHeight;this.vx=(Math.random()-.5)*.42;this.vy=(Math.random()-.5)*.42;this.col=COLS[Math.floor(Math.random()*COLS.length)];}
+  update(){
+    this.x+=this.vx;this.y+=this.vy;
+    if(this.x<0||this.x>canvas.width)this.vx*=-1;
+    if(this.y<0||this.y>canvas.height)this.vy*=-1;
+  }
+}
+
+const floaters=Array.from({length:55},()=>new FloatP());
+const particles=Array.from({length:160},()=>new Particle());
+let scrollY=0;window.addEventListener('scroll',()=>scrollY=window.scrollY);
+let mxP=0,myP=0;document.addEventListener('mousemove',e=>{mxP=e.clientX;myP=e.clientY});
+let mouseRepelX=0,mouseRepelY=0;
+document.addEventListener('mousemove',e=>{mouseRepelX=e.clientX;mouseRepelY=e.clientY+scrollY});
+
+function drawGrid(){
+  const sz=65,off=scrollY*.05%sz;
+  ctx.strokeStyle='rgba(255,255,255,.012)';ctx.lineWidth=1;
+  for(let x=0;x<canvas.width+sz;x+=sz){ctx.beginPath();ctx.moveTo(x-off,0);ctx.lineTo(x-off,canvas.height);ctx.stroke()}
+  for(let y=0;y<canvas.height+sz;y+=sz){ctx.beginPath();ctx.moveTo(0,y-off);ctx.lineTo(canvas.width,y-off);ctx.stroke()}
+}
+
+function drawMouseGlow(){
+  const g=ctx.createRadialGradient(mxP,myP+scrollY,0,mxP,myP+scrollY,240);
+  g.addColorStop(0,'rgba(255,45,85,.08)');g.addColorStop(.5,'rgba(0,245,212,.025)');g.addColorStop(1,'transparent');
+  ctx.fillStyle=g;ctx.fillRect(0,0,canvas.width,canvas.height);
+}
+
+function drawConns(){
+  for(let i=0;i<floaters.length;i++)for(let j=i+1;j<floaters.length;j++){
+    const dx=floaters[i].x-floaters[j].x,dy=floaters[i].y-floaters[j].y,d=Math.sqrt(dx*dx+dy*dy);
+    if(d<155){ctx.save();ctx.globalAlpha=(1-d/155)*.07;ctx.strokeStyle=COLS[(i+j)%COLS.length];ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(floaters[i].x,floaters[i].y);ctx.lineTo(floaters[j].x,floaters[j].y);ctx.stroke();ctx.restore()}
+  }
+}
+
+(function loop(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  drawGrid();drawMouseGlow();
+  floaters.forEach(p=>{
+    const dx=p.x-mouseRepelX,dy=p.y-mouseRepelY,d=Math.sqrt(dx*dx+dy*dy);
+    if(d<120){const f=(120-d)/120*.4;p.vx+=dx/d*f;p.vy+=dy/d*f;p.vx*=.96;p.vy*=.96}
+    p.update();
+  });
+  drawConns();
+  particles.forEach(p=>{p.update();p.draw()});
+  requestAnimationFrame(loop);
+})();
+
+// ══ SCROLL REVEAL ══
+const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');io.unobserve(e.target)}})},{threshold:.1});
+document.querySelectorAll('.reveal').forEach(r=>io.observe(r));
+
+// ══ COUNTER ══
+const cIO=new IntersectionObserver(es=>{
+  es.forEach(e=>{if(e.isIntersecting){const el=e.target,t=+el.dataset.target;if(!t)return;let c=0,s=t/50;const ti=setInterval(()=>{c+=s;if(c>=t){el.textContent=t+'+';clearInterval(ti)}else el.textContent=Math.floor(c)},35);cIO.unobserve(el)}})
+},{threshold:.5});
+document.querySelectorAll('[data-target]').forEach(el=>cIO.observe(el));
+
+// ══ SKILL STAGGER ══
+const skillTags=document.querySelectorAll('.skill-tag');
+const sIO=new IntersectionObserver(es=>{
+  es.forEach(e=>{if(e.isIntersecting){skillTags.forEach((t,i)=>setTimeout(()=>t.classList.add('visible'),i*70));sIO.disconnect()}})
+},{threshold:.2});
+if(document.getElementById('skills'))sIO.observe(document.getElementById('skills'));
+
+// ══ SMOOTH SCROLL ══
+document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();const t=document.querySelector(a.getAttribute('href'));if(t)t.scrollIntoView({behavior:'smooth'})}));
+
+// ══ CARD TILT ══
+document.querySelectorAll('.card').forEach(card=>{
+  card.addEventListener('mousemove',e=>{const r=card.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;card.style.transform=`scale(1.03) perspective(700px) rotateY(${x*12}deg) rotateX(${-y*12}deg) translateY(-10px)`});
+  card.addEventListener('mouseleave',()=>card.style.transform='');
+});
+
+// ══ MAGNETIC BUTTONS ══
+document.querySelectorAll('.btn').forEach(btn=>{
+  btn.addEventListener('mousemove',e=>{const r=btn.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)*.3,y=(e.clientY-r.top-r.height/2)*.3;btn.style.transform=`translate(${x}px,${y}px) translateY(-4px) scale(1.04)`});
+  btn.addEventListener('mouseleave',()=>btn.style.transform='');
+});
+
+// ══ RIPPLE ══
+document.querySelectorAll('.ripple-btn').forEach(btn=>{
+  btn.addEventListener('click',e=>{
+    const r=btn.getBoundingClientRect(),rip=document.createElement('span'),sz=Math.max(r.width,r.height)*2.5;
+    rip.className='ripple';rip.style.cssText=`width:${sz}px;height:${sz}px;left:${e.clientX-r.left-sz/2}px;top:${e.clientY-r.top-sz/2}px`;
+    btn.appendChild(rip);setTimeout(()=>rip.remove(),750);
+  });
+});
+
+// ══ PARTNER MAGNETIC ══
+document.querySelectorAll('.partner-card').forEach(card=>{
+  card.addEventListener('mousemove',e=>{const r=card.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)*.2,y=(e.clientY-r.top-r.height/2)*.2;card.style.transform=`translate(${x}px,${y}px) translateY(-12px) scale(1.04)`});
+  card.addEventListener('mouseleave',()=>card.style.transform='');
+});
+
+// ══ NAV SCROLL ══
+const nav=document.getElementById('main-nav');
+window.addEventListener('scroll',()=>{
+  const s=window.scrollY;
+  if(s>80)nav.classList.add('scrolled');else nav.classList.remove('scrolled');
+});
+
+// ══ SKILL TAG rainbow cursor ══
+const skillTagsAll=document.querySelectorAll('.skill-tag');
+const tagCols=['#ff2d55','#00f5d4','#ffd166','#9b5de5','#4361ee','#b8ff57','#ff85e1','#ff6b35','#00f5d4'];
+skillTagsAll.forEach((t,i)=>{
+  t.addEventListener('mouseenter',()=>{cur.style.background=tagCols[i];cur.style.boxShadow=`0 0 14px ${tagCols[i]}`});
+  t.addEventListener('mouseleave',()=>{cur.style.background='var(--neon)';cur.style.boxShadow='0 0 12px var(--neon)'});
+});
+
+// ══ MINDSET CARD icon hover glow ══
+document.querySelectorAll('.mindset-card').forEach(c=>{
+  c.addEventListener('mouseenter',()=>{const ic=c.querySelector('i');ic.style.filter=`drop-shadow(0 0 22px currentColor)`});
+  c.addEventListener('mouseleave',()=>{const ic=c.querySelector('i');ic.style.filter='none'});
+});
+
+// ══ STAT CARD color cycle ══
+const statCols=['#ff2d55','#00f5d4','#ffd166','#9b5de5'];
+document.querySelectorAll('.stat-card').forEach((c,i)=>{
+  c.addEventListener('mouseenter',()=>{const n=c.querySelector('.stat-num');n.style.color=statCols[i];n.style.textShadow=`0 0 30px ${statCols[i]}`});
+  c.addEventListener('mouseleave',()=>{const n=c.querySelector('.stat-num');n.style.color='var(--neon)';n.style.textShadow='none'});
+});
+
+// ══ HERO NAME shimmer on hover ══
+const heroName=document.querySelector('.hero-name');
+if(heroName){
+  heroName.addEventListener('mouseenter',()=>{heroName.style.animation='nameShimmer 1.5s linear infinite'});
+  heroName.addEventListener('mouseleave',()=>{heroName.style.animation=''});
+}
+</script>
+</body>
+</html>
